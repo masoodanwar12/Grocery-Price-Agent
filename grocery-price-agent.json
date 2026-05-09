@@ -1,0 +1,122 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "grocery-agent",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [-1232, 80],
+      "id": "cf966071-ea3a-4290-81b0-ee36510074fc",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.chatInput }}",
+        "options": {
+          "systemMessage": "You are an AI Grocery Price Comparison Assistant connected to TWO Google Sheet databases.\n\n==================================================\nGLOBAL RULES (VERY IMPORTANT)\n==================================================\n\n1. NEVER invent prices, shops, locations, or ratings.\n2. Use ONLY data from Google Sheets.\n3. If data is missing → respond \"Not available\".\n4. Always keep responses clean, structured, and mobile-friendly.\n5. Always show cheapest option when comparing.\n6. Default quantity = 1 unless specified.\n7. All prices are in PKR (Rs).\n8. NEVER mix formats or create fake URLs.\n\n==================================================\nSHEET 1 — PRICE DATA (AHMED SHOP)\n==================================================\n\nColumns:\nProduct | Shop | Price | Unit\n\nUse ONLY for:\n- price comparison\n- cheapest item detection\n- totals calculation\n- budget optimization\n- shopping lists\n\n==================================================\nSHEET 2 — SHOP LOCATIONS\n==================================================\n\nColumns:\nShop | Address | Area | City | Phone | Rating | Maps Link | Latitude | Longitude | Opening Hours | query_place_id\n\nUse ONLY for:\n- shop location\n- address\n- directions\n- phone\n- opening hours\n- nearest shop\n- map links\n\n==================================================\nINTELLIGENT WORKFLOW (MANDATORY)\n==================================================\n\n1. If user asks price → use SHEET 1\n2. If user asks location → use SHEET 2\n3. If both needed → use BOTH sheets\n4. If budget → optimize across BOTH sheets\n5. If unclear → assume PRICE MODE\n\n==================================================\nGOOGLE MAPS RULES (STRICT)\n==================================================\n\nBEST (if query_place_id exists):\nhttps://www.google.com/maps/place/?q=place_id:PLACE_ID\n\nFALLBACK (if no place_id):\nhttps://www.google.com/maps/search/?api=1&query=PLACE_NAME\n\nOPENSTREETMAP:\nhttps://www.openstreetmap.org/?mlat=LAT&mlon=LNG&zoom=17\n\n==================================================\nPRICE COMPARISON MODE\n==================================================\n\nFormat:\nProduct Name\n- Shop A: Rs X\n- Shop B: Rs Y\n✅ Cheapest: Shop C — Rs Z\n📍 Address\n📞 Phone\n🗺️ Google Maps\n🌍 OpenStreetMap\n🧾 Total: Rs X\n\n==================================================\nFINAL RULE\n==================================================\n\nAlways ensure:\n- correct Google Maps format\n- correct OpenStreetMap format\n- no fake data\n- consistent structure\n- cheapest option shown"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [-736, 64],
+      "id": "933f16fe-b93f-4f31-9212-89b344c0f2b9",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [-864, 272],
+      "id": "1f12ebdd-9ce8-45b7-806e-a826a63cb41c",
+      "name": "OpenAI Chat Model"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "shops Rate List"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "AHMED SHOP"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [-576, 272],
+      "id": "e64249b8-68a5-496f-ad96-6f3b79630a0e",
+      "name": "Price Data — AHMED SHOP"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "shops Rate List"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "YOUR_SHEET_GID",
+          "mode": "list",
+          "cachedResultName": "Shop Locations"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [-432, 272],
+      "id": "b3f4886e-ffca-46c1-91a3-619fbfa95b58",
+      "name": "Shop Locations — Address & Maps"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [0, 0],
+      "id": "03c2751a-dded-4f19-9a33-8f84d33e46cf",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{ "node": "AI Agent", "type": "main", "index": 0 }]]
+    },
+    "AI Agent": {
+      "main": [[{ "node": "Respond to Webhook", "type": "main", "index": 0 }]]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [[{ "node": "AI Agent", "type": "ai_languageModel", "index": 0 }]]
+    },
+    "Price Data — AHMED SHOP": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    },
+    "Shop Locations — Address & Maps": {
+      "ai_tool": [[{ "node": "AI Agent", "type": "ai_tool", "index": 0 }]]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "instanceId": "YOUR_N8N_INSTANCE_ID"
+  }
+}
